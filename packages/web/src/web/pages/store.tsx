@@ -27,7 +27,8 @@ const money = (n: number) =>
   new Intl.NumberFormat("en-ZA", {
     style: "currency",
     currency: "ZAR",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
   }).format(n);
 const categories = ["All pieces", "Hoodies", "T-shirts", "Polos", "Bottoms", "Accessories"];
 const colorHex: Record<string, string> = {
@@ -253,7 +254,10 @@ export default function Store() {
                   <span className="garment-label">THE SIGNATURE HOODIE</span>
                   <motion.img
                     className="hero-back"
-                    src="/images/product-3-1.png"
+                    src={
+                      products.find((p) => p.id === 3)?.images[1] ||
+                      products.find((p) => p.id === 3)?.images[0]
+                    }
                     alt="Black signature hoodie with gold RE graphic on the back"
                     initial={{ opacity: 0, y: 60, rotate: 8 }}
                     animate={{ opacity: 1, y: reduce ? 0 : [0, -12, 0], rotate: 8 }}
@@ -264,7 +268,7 @@ export default function Store() {
                   />
                   <motion.img
                     className="hero-front"
-                    src="/images/product-3-0.png"
+                    src={products.find((p) => p.id === 3)?.images[0]}
                     alt="Black RE signature hoodie front"
                     initial={{ opacity: 0, y: -60, rotate: -8 }}
                     animate={{ opacity: 1, y: reduce ? 0 : [0, 10, 0], rotate: -8 }}
@@ -330,7 +334,10 @@ export default function Store() {
                 <motion.div {...reveal} className="editorial-image">
                   <span className="eyebrow">02 / THE IVORY EDIT</span>
                   <img
-                    src="/images/product-9-1.png"
+                    src={
+                      products.find((p) => p.id === 9)?.images[1] ||
+                      products.find((p) => p.id === 9)?.images[0]
+                    }
                     alt="Ivory signature hoodie gold back detail"
                   />
                   <span className="editorial-big">
@@ -500,7 +507,13 @@ export default function Store() {
                     <span className="eyebrow">
                       0{i + 1} / THE {String(c).toUpperCase()} EDIT
                     </span>
-                    <img src={`/images/product-${id}-1.png`} alt={`${c} hoodie`} />
+                    <img
+                      src={
+                        products.find((p) => p.id === id)?.images[1] ||
+                        products.find((p) => p.id === id)?.images[0]
+                      }
+                      alt={`${c} hoodie`}
+                    />
                     <div>
                       <h2>
                         {c}
@@ -538,7 +551,10 @@ export default function Store() {
                 <div className="about-art">
                   <span>RE</span>
                   <img
-                    src="/images/product-3-1.png"
+                    src={
+                      products.find((p) => p.id === 3)?.images[1] ||
+                      products.find((p) => p.id === 3)?.images[0]
+                    }
                     alt="RE Entertainment signature gold monogram hoodie"
                   />
                 </div>
@@ -639,19 +655,11 @@ export default function Store() {
                     <div className="form-grid">
                       <label>
                         First name
-                        <input
-                          required
-                          aria-label="First name"
-                          autoComplete="on"
-                        />
+                        <input required aria-label="First name" autoComplete="on" />
                       </label>
                       <label>
                         Last name
-                        <input
-                          required
-                          aria-label="Last name"
-                          autoComplete="on"
-                        />
+                        <input required aria-label="Last name" autoComplete="on" />
                       </label>
                     </div>
                     <label>
@@ -981,7 +989,7 @@ function ProductCard({
         />
         <img
           className={!back ? "hidden-view" : ""}
-          src={p.images[1]}
+          src={p.images[1] || p.images[0]}
           alt={`${p.color} ${p.name} alternate view`}
           loading="lazy"
         />
@@ -1001,7 +1009,7 @@ function ProductCard({
           <i style={{ background: colorHex[p.color] }} />
           {p.color} <span className="meta-divider">/</span> {p.category}
         </span>
-        <span className="stock-dot">5 available</span>
+        <span className="stock-dot">{p.stock} sample units</span>
       </div>
     </motion.article>
   );
@@ -1078,7 +1086,8 @@ function ProductModal({
             start.current = e.touches[0].clientX;
           }}
           onTouchEnd={(e) => {
-            if (Math.abs(start.current - e.changedTouches[0].clientX) > 40) setView((v) => 1 - v);
+            if (Math.abs(start.current - e.changedTouches[0].clientX) > 40)
+              setView((v) => (v + 1) % p.images.length);
           }}
         >
           <span className="eyebrow">THE SIGNATURE COLLECTION</span>
@@ -1094,13 +1103,16 @@ function ProductModal({
             />
           </AnimatePresence>
           <div className="gallery-controls">
-            <button aria-label="Previous product image" onClick={() => setView((v) => 1 - v)}>
+            <button
+              aria-label="Previous product image"
+              onClick={() => setView((v) => (v - 1 + p.images.length) % p.images.length)}
+            >
               <ChevronLeft size={18} />
             </button>
             <span>
               {view === 0 ? "FRONT VIEW" : "ALTERNATE VIEW"}{" "}
               <span className="gallery-dots">
-                {[0, 1].map((n) => (
+                {p.images.map((_, n) => (
                   <button
                     aria-label={`Show ${n === 0 ? "front" : "alternate"} view`}
                     className={n === view ? "current" : ""}
@@ -1110,7 +1122,10 @@ function ProductModal({
                 ))}
               </span>
             </span>
-            <button aria-label="Next product image" onClick={() => setView((v) => 1 - v)}>
+            <button
+              aria-label="Next product image"
+              onClick={() => setView((v) => (v + 1) % p.images.length)}
+            >
               <ChevronRight size={18} />
             </button>
           </div>

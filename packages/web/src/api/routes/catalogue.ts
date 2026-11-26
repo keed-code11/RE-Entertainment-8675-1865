@@ -1,3 +1,5 @@
+import { ORPCError } from "@orpc/server";
+import { serverSupabase } from "../services/supabase";
 import { base } from "../__core/app";
 const designs = [
   ["Signature Beanie", "Accessories", "Onyx", 349],
@@ -25,7 +27,7 @@ const designs = [
   ["Graphic Tee", "T-shirts", "White", 579],
   ["Signature Polo", "Polos", "Ivory", 799],
 ] as const;
-const products = designs.map(([name, category, color, price], index) => ({
+export const products = designs.map(([name, category, color, price], index) => ({
   id: index + 1,
   name,
   category,
@@ -37,4 +39,30 @@ const products = designs.map(([name, category, color, price], index) => ({
   images: [`/images/product-${index + 1}-0.png`, `/images/product-${index + 1}-1.png`],
   catalogue: `/images/catalogue-${index + 1}.jpg`,
 }));
-export const catalogue = { list: base.handler(() => products) };
+export const catalogue = {
+  list: base.handler(async () => {
+    const db = serverSupabase();
+    if (!db) return products;
+    const { data, error } = await db
+      .from("store_catalogue_overrides")
+      .select("product_id,name,price_cents,variants");
+    if (error?.code === "PGRST205") return products; // Staging setup is incomplete: show the sample catalogue.
+    if (error)
+      throw new ORPCError("SERVICE_UNAVAILABLE", {
+        message: "The catalogue is temporarily unavailable.",
+      });
+    return products.map((p) => {
+      const row = data.find((x) => x.product_id === p.id);
+      if (!row) return p;
+      const variants = row.variants as { size: string; stock: number }[];
+      return {
+        ...p,
+        name: row.name as string,
+        price: Number(row.price_cents) / 100,
+        sizes: variants.map((v) => v.size),
+        sizeStock: Object.fromEntries(variants.map((v) => [v.size, v.stock])),
+        stock: variants.reduce((n, v) => n + v.stock, 0),
+      };
+    });
+  }),
+};

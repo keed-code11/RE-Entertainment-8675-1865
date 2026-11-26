@@ -1,6 +1,7 @@
 import type { RouterClient } from "@orpc/server";
 import { createApp } from "./__core/app";
 import { ping } from "./routes/ping";
+import { admin as storeAdmin } from "./routes/admin";
 import { catalogue } from "./routes/catalogue";
 
 // API features are oRPC procedures, one file per feature in ./routes/,
@@ -12,6 +13,7 @@ import { catalogue } from "./routes/catalogue";
 export const router = {
   ping,
   catalogue,
+  storeAdmin,
 };
 
 export type AppRouter = typeof router;
